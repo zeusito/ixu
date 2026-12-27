@@ -18,3 +18,16 @@ build:
 clean:
     go clean
     rm -rf ./out
+
+db-migrate:
+    tern migrate --migrations db/migrations
+
+db-status:
+    tern status --migrations db/migrations
+
+sqlc-generate:
+    sqlc generate
+
+generate-hmac-key:
+	openssl rand -base64 32
+

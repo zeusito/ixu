@@ -1,8 +1,9 @@
 package controllers
 
 import (
-	"backend/platform/router"
 	"net/http"
+
+	"backend/platform/router"
 )
 
 type HealthCheck struct {
@@ -16,6 +17,6 @@ func NewHealthCheck(mux *router.Router) *HealthCheck {
 	return h
 }
 
-func (h *HealthCheck) handleLiveness(w http.ResponseWriter, r *http.Request) {
+func (h *HealthCheck) handleLiveness(w http.ResponseWriter, _ *http.Request) {
 	router.WriteJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }
