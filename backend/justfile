@@ -1,0 +1,20 @@
+app := "ixu"
+
+default:
+    @just --list
+
+lint:
+    golangci-lint run --fix --config=.golangci.yml
+
+test:
+    go test -v -race -count=1 ./...
+
+run:
+    go run ./cmd/main.go -config=resources/config.toml
+
+build:
+    CGO_ENABLED=0 go build -trimpath -o ./out/{{app}} ./cmd
+
+clean:
+    go clean
+    rm -rf ./out

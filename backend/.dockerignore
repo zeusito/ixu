@@ -1,0 +1,6 @@
+out
+e2e
+.git
+.agents
+*.md
+resources/config.toml
