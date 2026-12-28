@@ -1,4 +1,3 @@
 [tools]
 golangci-lint = "latest"
 mockery = "latest"
-sqlc = "1.32.0"

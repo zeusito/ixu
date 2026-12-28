@@ -25,9 +25,6 @@ db-migrate:
 db-status:
     tern status --migrations db/migrations
 
-sqlc-generate:
-    sqlc generate
-
 generate-hmac-key:
 	openssl rand -base64 32
 

@@ -10,9 +10,14 @@ import (
 	"time"
 
 	"backend/adapters/http/controllers"
+	"backend/adapters/pgsql"
+	"backend/core/services/authn"
 	"backend/platform/configurer"
+	"backend/platform/database"
 	"backend/platform/logger"
+	"backend/platform/mailer"
 	"backend/platform/server"
+	"backend/platform/toolbox/hasher"
 )
 
 func main() {
@@ -35,8 +40,29 @@ func main() {
 	srvCfg.Port = cfg.Server.Port
 	svr := server.NewDefaultServer(srvCfg)
 
+	// Database
+	dbPool := database.MustCreatePooledConnection(cfg.Database)
+
+	// Mailer
+	mailService := mailer.NewFakeMailer()
+
+	// HMAC hasher for session management and authentication
+	hmacHasher, err := hasher.NewHmacSHA256(cfg.Iam.HmacSecret)
+	if err != nil {
+		slog.Error("Error initializing HMAC hasher", slog.Any("error", err))
+		os.Exit(1)
+	}
+
+	// Repositories
+	idRepo := pgsql.NewIdentityRepository(dbPool.DB)
+	verificationRepo := pgsql.NewVerificationRepository(dbPool.DB)
+
+	// Services
+	authenticationSvc := authn.NewDefaultService(idRepo, verificationRepo, hmacHasher, mailService, cfg.Iam.DevMode)
+
 	// Controllers
 	_ = controllers.NewHealthCheck(svr.Router)
+	_ = controllers.NewAuth(svr.Router, authenticationSvc)
 
 	// Start the server in a separate goroutine
 	go func() {

@@ -96,6 +96,17 @@ func TestWriteJSONAndWriteError(t *testing.T) {
 	}
 }
 
+func TestWriteJSONEncodingBehavior(t *testing.T) {
+	rec := httptest.NewRecorder()
+	router.WriteJSON(rec, http.StatusOK, map[string]string{"b": "<&>", "a": "x"})
+
+	// Map keys are deterministic and HTML characters are not escaped (v2 defaults).
+	want := "{\"a\":\"x\",\"b\":\"<&>\"}\n"
+	if rec.Body.String() != want {
+		t.Fatalf("body = %q, want %q", rec.Body.String(), want)
+	}
+}
+
 type testAddress struct {
 	City string `json:"city" validate:"required,min=2"`
 }
@@ -190,6 +201,27 @@ func TestBindAndValidateErrorStatuses(t *testing.T) {
 			name:        "type mismatch",
 			contentType: "application/json",
 			body:        strings.Replace(validUserJSON, `"age":30`, `"age":"thirty"`, 1),
+			wantStatus:  http.StatusBadRequest,
+			wantCode:    terrors.ErrCodeInvalidJSON,
+		},
+		{
+			name:        "duplicate object member",
+			contentType: "application/json",
+			body:        strings.Replace(validUserJSON, `"name":"Alice"`, `"name":"Alice","name":"Bob"`, 1),
+			wantStatus:  http.StatusBadRequest,
+			wantCode:    terrors.ErrCodeInvalidJSON,
+		},
+		{
+			name:        "case mismatched field name",
+			contentType: "application/json",
+			body:        strings.Replace(validUserJSON, `"name"`, `"Name"`, 1),
+			wantStatus:  http.StatusBadRequest,
+			wantCode:    terrors.ErrCodeInvalidJSON,
+		},
+		{
+			name:        "invalid utf8",
+			contentType: "application/json",
+			body:        strings.Replace(validUserJSON, `"Alice"`, "\"\xff\"", 1),
 			wantStatus:  http.StatusBadRequest,
 			wantCode:    terrors.ErrCodeInvalidJSON,
 		},

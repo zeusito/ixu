@@ -9,7 +9,9 @@ This directory is a Go HTTP backend template for the ixu monorepo. It is current
 - Module: `backend`
 - Go version: `1.27.5`
 - HTTP: standard library `net/http` and `http.ServeMux`
-- JSON validation: `encoding/json` plus `github.com/go-playground/validator/v10`
+- JSON: `encoding/json/v2` plus `github.com/go-playground/validator/v10` for validation
+- Database: PostgreSQL via `pgx/v5` and `github.com/uptrace/bun` (no code generation)
+- Migrations: Tern (`db/migrations`)
 - Logging: structured `log/slog`
 - Testing: standard `testing` with `github.com/stretchr/testify`
 - Task runner: `just`
@@ -22,7 +24,9 @@ backend/
 │   └── main.go              # Application entry point/composition root
 ├── core/                    # Reserved for domain models, ports, and use cases
 ├── adapters/                # Reserved for driving and driven adapters
+│   └── pgsql/               # Bun models and PostgreSQL repositories
 ├── db/
+│   ├── migrations/          # Tern SQL migrations
 │   └── testdata/            # Database test fixtures, if/when database support is added
 ├── platform/
 │   ├── logger/              # slog configuration and request-context logger helpers
@@ -43,7 +47,7 @@ backend/
 2. Keep `core/` independent of concrete infrastructure and adapter implementations.
 3. `adapters/` may implement infrastructure and translation details, while importing only the ports and domain types they require.
 4. `cmd/main.go` should remain the composition root once application dependencies exist. Do not place domain logic there.
-5. Preserve package paths under `backend/`; there are no third-party router or database framework abstractions to assume.
+5. Preserve package paths under `backend/`; do not introduce a third-party router abstraction. Database access uses Bun (`github.com/uptrace/bun`) with struct models and Go query methods, not generated code.
 
 ## Coding Conventions
 

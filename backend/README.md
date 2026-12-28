@@ -11,9 +11,10 @@ The backend currently provides reusable platform infrastructure:
 - Standardized JSON error responses and typed application errors
 - Request IDs, access logging, panic recovery, request deadlines, and CORS middleware
 - Configurable HTTP server timeouts
+- PostgreSQL access via pgx and Bun, with Tern migrations
 - Unit and integration-style package tests
 
-`cmd/main.go` is currently empty. The backend does not yet start an HTTP server or contain a configured application. The `core/`, `adapters/`, and `db/` directories are reserved for future domain, adapter, and database implementations.
+`cmd/main.go` does not yet wire a database connection or domain handlers into the application. `core/` is reserved for future domain implementations, and `adapters/pgsql/` holds the Bun models and repositories.
 
 ## Requirements
 

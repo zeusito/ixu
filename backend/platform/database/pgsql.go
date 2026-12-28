@@ -10,12 +10,16 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/jackc/pgx/v5/stdlib"
+	"github.com/uptrace/bun"
+	"github.com/uptrace/bun/dialect/pgdialect"
 )
 
 const slowQueryThreshold = 3 * time.Second
 
 type DatabaseConnection struct {
 	Pool *pgxpool.Pool
+	DB   *bun.DB
 }
 
 func MustCreatePooledConnection(dbConfig configurer.DatabaseConfigurations) *DatabaseConnection {
@@ -48,15 +52,26 @@ func MustCreatePooledConnection(dbConfig configurer.DatabaseConfigurations) *Dat
 	// Verify the connection by pinging the database
 	if err := pool.Ping(context.Background()); err != nil {
 		slog.Error("Error pinging database", slog.String("error", err.Error()))
+		pool.Close()
 		return nil
 	}
 
+	// Wrap the existing pgx pool so Bun reuses its settings and tracer.
+	// Closing the sql.DB does not close the underlying pool.
+	sqlDB := stdlib.OpenDBFromPool(pool)
+	db := bun.NewDB(sqlDB, pgdialect.New())
+
 	slog.Info("Successfully connected to database")
 
-	return &DatabaseConnection{Pool: pool}
+	return &DatabaseConnection{Pool: pool, DB: db}
 }
 
 func (c *DatabaseConnection) Close() {
+	if c.DB != nil {
+		if err := c.DB.Close(); err != nil {
+			slog.Warn("failed to close database", slog.String("error", err.Error()))
+		}
+	}
 	if c.Pool != nil {
 		c.Pool.Close()
 	}

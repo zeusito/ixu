@@ -1,9 +1,8 @@
 package router
 
 import (
-	"encoding/json"
+	jsonv2 "encoding/json/v2"
 	"errors"
-	"io"
 	"mime"
 	"net/http"
 	"reflect"
@@ -42,7 +41,9 @@ func Validator() *validator.Validate {
 // DecodeJSON strictly decodes a single JSON value from r.Body into dst.
 //
 // It requires Content-Type: application/json, rejects unknown fields, limits the
-// body to DefaultMaxBodyBytes, and rejects trailing JSON values.
+// body to DefaultMaxBodyBytes, and rejects trailing JSON values. Decoding uses
+// encoding/json/v2 defaults: object member names are matched case-sensitively,
+// duplicate object names are rejected, and invalid UTF-8 is rejected.
 func DecodeJSON(w http.ResponseWriter, r *http.Request, dst any) error {
 	if err := requireJSONContentType(r); err != nil {
 		return err
@@ -55,18 +56,7 @@ func DecodeJSON(w http.ResponseWriter, r *http.Request, dst any) error {
 	}
 
 	body := http.MaxBytesReader(w, r.Body, DefaultMaxBodyBytes)
-	decoder := json.NewDecoder(body)
-	decoder.DisallowUnknownFields()
-
-	if err := decoder.Decode(dst); err != nil {
-		return classifyDecodeError(err)
-	}
-
-	var trailing any
-	if err := decoder.Decode(&trailing); !errors.Is(err, io.EOF) {
-		if err == nil {
-			return terrors.ErrInvalidJSON().Errorf("request body must contain a single valid JSON value")
-		}
+	if err := jsonv2.UnmarshalRead(body, dst, jsonv2.RejectUnknownMembers(true)); err != nil {
 		return classifyDecodeError(err)
 	}
 	return nil

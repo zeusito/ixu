@@ -1,7 +1,7 @@
 package router
 
 import (
-	"encoding/json"
+	jsonv2 "encoding/json/v2"
 	"log/slog"
 	"net/http"
 
@@ -11,8 +11,11 @@ import (
 const jsonContentType = "application/json; charset=utf-8"
 
 // WriteJSON writes value as JSON with the given HTTP status code.
+//
+// Map keys are written in deterministic order. Output uses encoding/json/v2
+// defaults, which do not HTML-escape characters in strings.
 func WriteJSON(w http.ResponseWriter, status int, value any) {
-	data, err := json.Marshal(value)
+	data, err := jsonv2.Marshal(value, jsonv2.Deterministic(true))
 	if err != nil {
 		slog.Error("router: failed to encode JSON response", "error", err)
 		w.Header().Set("Content-Type", jsonContentType)
